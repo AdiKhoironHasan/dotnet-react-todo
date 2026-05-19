@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using TodoApp.Api.Models;
 using TodoApp.Application.Contracts.Todos;
-using TodoApp.Domain.Models;
 
 namespace TodoApp.IntegrationTests.Controllers;
 
@@ -25,38 +25,39 @@ public class TodosControllerTests : IClassFixture<TodoAppFactory>
         var createResponse = await _client.PostAsJsonAsync("/api/v1/todos", request);
         var content = await createResponse.Content.ReadAsStringAsync();
         createResponse.StatusCode.Should().Be(HttpStatusCode.Created, content);
-        var createdTodo = await createResponse.Content.ReadFromJsonAsync<TodoResponse>();
-        createdTodo.Should().NotBeNull();
-        var todoId = createdTodo!.Id;
+        var createdEnvelope = await createResponse.Content.ReadFromJsonAsync<ApiResponse<TodoResponse>>();
+        createdEnvelope.Should().NotBeNull();
+        createdEnvelope!.Data.Should().NotBeNull();
+        var todoId = createdEnvelope.Data!.Id;
 
         // 3. Act - Get By Id
         var getByIdResponse = await _client.GetAsync($"/api/v1/todos/{todoId}");
         getByIdResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var fetchedTodo = await getByIdResponse.Content.ReadFromJsonAsync<TodoResponse>();
-        fetchedTodo!.Task.Should().Be("Full CRUD Task");
+        var fetchedEnvelope = await getByIdResponse.Content.ReadFromJsonAsync<ApiResponse<TodoResponse>>();
+        fetchedEnvelope!.Data!.Task.Should().Be("Full CRUD Task");
 
         // 4. Act - Update
         var updateRequest = new UpdateTodoRequest(todoId, "Updated Text", "High", new TodoCategoryDto("Work", "#ff0000"));
         var updateResponse = await _client.PutAsJsonAsync($"/api/v1/todos/{todoId}", updateRequest);
-        updateResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var verifyUpdateResponse = await _client.GetFromJsonAsync<TodoResponse>($"/api/v1/todos/{todoId}");
-        verifyUpdateResponse.Should().NotBeNull();
-        verifyUpdateResponse!.Task.Should().Be("Updated Text");
-        verifyUpdateResponse.Priority.Should().Be("High");
-        verifyUpdateResponse.Category.Name.Should().Be("Work");
+        var verifyUpdateEnvelope = await _client.GetFromJsonAsync<ApiResponse<TodoResponse>>($"/api/v1/todos/{todoId}");
+        verifyUpdateEnvelope.Should().NotBeNull();
+        verifyUpdateEnvelope!.Data!.Task.Should().Be("Updated Text");
+        verifyUpdateEnvelope.Data!.Priority.Should().Be("High");
+        verifyUpdateEnvelope.Data!.Category.Name.Should().Be("Work");
 
         // 5. Act - Toggle
         var toggleResponse = await _client.PatchAsJsonAsync($"/api/v1/todos/{todoId}", new UpdateTodoStatusRequest(true));
-        toggleResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        toggleResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var verifyToggleResponse = await _client.GetFromJsonAsync<TodoResponse>($"/api/v1/todos/{todoId}");
-        verifyToggleResponse.Should().NotBeNull();
-        verifyToggleResponse!.IsCompleted.Should().BeTrue();
+        var verifyToggleEnvelope = await _client.GetFromJsonAsync<ApiResponse<TodoResponse>>($"/api/v1/todos/{todoId}");
+        verifyToggleEnvelope.Should().NotBeNull();
+        verifyToggleEnvelope!.Data!.IsCompleted.Should().BeTrue();
 
         // 6. Act - Delete
         var deleteResponse = await _client.DeleteAsync($"/api/v1/todos/{todoId}");
-        deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // 7. Act - Verify Deleted
         var getDeletedResponse = await _client.GetAsync($"/api/v1/todos/{todoId}");
