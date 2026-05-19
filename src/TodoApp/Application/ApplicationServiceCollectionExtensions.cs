@@ -15,6 +15,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<GetTodoByIdQuery>();
         services.AddTransient<CreateTodoCommand>();
         services.AddTransient<UpdateTodoCommand>();
+        services.AddTransient<UpdateTodoStatusCommand>();
         services.AddTransient<DeleteTodoCommand>();
         services.AddTransient<ToggleTodoCommand>();
         services.AddTransient<ClearCompletedTodosCommand>();

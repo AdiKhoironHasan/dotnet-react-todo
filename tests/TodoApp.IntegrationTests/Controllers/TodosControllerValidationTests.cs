@@ -25,7 +25,7 @@ public class TodosControllerValidationTests : IClassFixture<TodoAppFactory>
         );
 
         // 2. Act
-        var createResponse = await _client.PostAsJsonAsync("/api/todos", request);
+        var createResponse = await _client.PostAsJsonAsync("/api/v1/todos", request);
         
         // 3. Assert
         createResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -40,7 +40,7 @@ public class TodosControllerValidationTests : IClassFixture<TodoAppFactory>
             new TodoCategoryDto("Test", "#0000ff")
         );
 
-        var createResponse = await _client.PostAsJsonAsync("/api/todos", request);
+        var createResponse = await _client.PostAsJsonAsync("/api/v1/todos", request);
         createResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -53,7 +53,7 @@ public class TodosControllerValidationTests : IClassFixture<TodoAppFactory>
             new TodoCategoryDto("Test", "#0000ff")
         );
 
-        var createResponse = await _client.PostAsJsonAsync("/api/todos", request);
+        var createResponse = await _client.PostAsJsonAsync("/api/v1/todos", request);
         createResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -67,7 +67,7 @@ public class TodosControllerValidationTests : IClassFixture<TodoAppFactory>
             new TodoCategoryDto("Test", "#0000ff")
         );
 
-        var updateResponse = await _client.PutAsJsonAsync("/api/todos/1", request);
+        var updateResponse = await _client.PutAsJsonAsync("/api/v1/todos/1", request);
         updateResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var request2 = new UpdateTodoRequest(
@@ -77,7 +77,7 @@ public class TodosControllerValidationTests : IClassFixture<TodoAppFactory>
             new TodoCategoryDto("Test", "#0000ff")
         );
 
-        var updateResponse2 = await _client.PutAsJsonAsync("/api/todos/1", request2);
+        var updateResponse2 = await _client.PutAsJsonAsync("/api/v1/todos/1", request2);
         updateResponse2.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

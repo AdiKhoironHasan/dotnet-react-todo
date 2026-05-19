@@ -7,15 +7,15 @@ using FluentValidation;
 namespace TodoApp.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/todos")]
 public class TodosController : ControllerBase
 {
     private readonly GetTodosQuery getTodosQuery;
     private readonly GetTodoByIdQuery getTodoByIdQuery;
     private readonly CreateTodoCommand createTodoCommand;
     private readonly UpdateTodoCommand updateTodoCommand;
+    private readonly UpdateTodoStatusCommand updateTodoStatusCommand;
     private readonly DeleteTodoCommand deleteTodoCommand;
-    private readonly ToggleTodoCommand toggleTodoCommand;
     private readonly ClearCompletedTodosCommand clearCompletedCommand;
     private readonly IValidator<CreateTodoRequest> createTodoValidator;
     private readonly IValidator<UpdateTodoRequest> updateTodoValidator;
@@ -28,7 +28,7 @@ public class TodosController : ControllerBase
     /// <param name="createTodoCommand">Creates a new todo.</param>
     /// <param name="updateTodoCommand">Updates an existing todo.</param>
     /// <param name="deleteTodoCommand">Deletes a todo by its identifier.</param>
-    /// <param name="toggleTodoCommand">Toggles the completion state of a todo.</param>
+    /// <param name="updateTodoStatusCommand">Updates the completion state of a todo.</param>
     /// <param name="clearCompletedCommand">Clears all completed todos.</param>
     /// <param name="createTodoValidator">Validator for create requests.</param>
     /// <param name="updateTodoValidator">Validator for update requests.</param>
@@ -37,8 +37,8 @@ public class TodosController : ControllerBase
         GetTodoByIdQuery getTodoByIdQuery,
         CreateTodoCommand createTodoCommand,
         UpdateTodoCommand updateTodoCommand,
+        UpdateTodoStatusCommand updateTodoStatusCommand,
         DeleteTodoCommand deleteTodoCommand,
-        ToggleTodoCommand toggleTodoCommand,
         ClearCompletedTodosCommand clearCompletedCommand,
         IValidator<CreateTodoRequest> createTodoValidator,
         IValidator<UpdateTodoRequest> updateTodoValidator)
@@ -47,8 +47,8 @@ public class TodosController : ControllerBase
         this.getTodoByIdQuery = getTodoByIdQuery;
         this.createTodoCommand = createTodoCommand;
         this.updateTodoCommand = updateTodoCommand;
+        this.updateTodoStatusCommand = updateTodoStatusCommand;
         this.deleteTodoCommand = deleteTodoCommand;
-        this.toggleTodoCommand = toggleTodoCommand;
         this.clearCompletedCommand = clearCompletedCommand;
         this.createTodoValidator = createTodoValidator;
         this.updateTodoValidator = updateTodoValidator;
@@ -70,7 +70,7 @@ public class TodosController : ControllerBase
     /// </summary>
     /// <param name="id">The identifier of the todo to retrieve.</param>
     /// <returns>The requested <see cref="TodoResponse"/> when found; otherwise a NotFound result.</returns>
-    [HttpGet("{id}")]
+    [HttpGet("{id:long}")]
     public async Task<ActionResult<TodoResponse>> GetTodoById(long id)
     {
         var todo = await getTodoByIdQuery.ExecuteAsync(id);
@@ -104,7 +104,7 @@ public class TodosController : ControllerBase
     /// An <see cref="IActionResult"/> representing the outcome:
     /// `400 BadRequest` if the route id and payload id differ; `404 NotFound` if the todo does not exist; `204 NoContent` on successful update.
     /// </returns>
-    [HttpPut("{id}")]
+    [HttpPut("{id:long}")]
     public async Task<IActionResult> UpdateTodo(long id, [FromBody] UpdateTodoRequest request)
     {
         if (id != request.Id)
@@ -128,7 +128,7 @@ public class TodosController : ControllerBase
     /// </summary>
     /// <param name="id">The identifier of the todo to delete.</param>
     /// <returns>An <see cref="IActionResult"/> that is 204 NoContent if the todo was deleted, or 404 NotFound if no todo with the specified id exists.</returns>
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:long}")]
     public async Task<IActionResult> DeleteTodo(long id)
     {
         var success = await deleteTodoCommand.ExecuteAsync(id);
@@ -141,14 +141,15 @@ public class TodosController : ControllerBase
     }
 
     /// <summary>
-    /// Toggles the completion status of the specified todo.
+    /// Updates the completion status of the specified todo.
     /// </summary>
-    /// <param name="id">The identifier of the todo to toggle.</param>
-    /// <returns>`204 NoContent` if the todo was toggled successfully; `404 NotFound` if no todo with the specified id exists.</returns>
-    [HttpPatch("{id}/toggle")]
-    public async Task<IActionResult> ToggleTodo(long id)
+    /// <param name="id">The identifier of the todo to update.</param>
+    /// <param name="request">The completion status payload.</param>
+    /// <returns>`204 NoContent` if the update succeeded; `404 NotFound` if no todo with the specified id exists.</returns>
+    [HttpPatch("{id:long}")]
+    public async Task<IActionResult> UpdateTodoStatus(long id, [FromBody] UpdateTodoStatusRequest request)
     {
-        var success = await toggleTodoCommand.ExecuteAsync(id);
+        var success = await updateTodoStatusCommand.ExecuteAsync(id, request.IsCompleted);
         if (!success)
         {
             return NotFound();
@@ -158,12 +159,18 @@ public class TodosController : ControllerBase
     }
 
     /// <summary>
-    /// Removes all completed todos and reports how many were removed.
+    /// Removes completed todos when `completed=true` is provided.
     /// </summary>
-    /// <returns>HTTP 200 OK with an object containing `Count` (the number of todos removed) and `Message` (a human-readable summary).</returns>
-    [HttpDelete("completed")]
-    public async Task<IActionResult> ClearCompleted()
+    /// <param name="completed">When true, completed todos are removed.</param>
+    /// <returns>HTTP 200 OK with an object containing `Count` and `Message`.</returns>
+    [HttpDelete]
+    public async Task<IActionResult> DeleteTodos([FromQuery] bool? completed)
     {
+        if (completed != true)
+        {
+            return BadRequest("Use completed=true to clear completed todos.");
+        }
+
         var count = await clearCompletedCommand.ExecuteAsync();
         return Ok(new { Count = count, Message = $"{count} completed todos removed." });
     }
