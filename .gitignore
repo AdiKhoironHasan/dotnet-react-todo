@@ -49,6 +49,7 @@ ScaffoldingReadMe.txt
 *~
 CodeCoverage/
 .vscode/
+.claude/
 *.user
 *.suo
 *.rsuser

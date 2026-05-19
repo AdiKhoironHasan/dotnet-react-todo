@@ -13,6 +13,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails(); // Menambahkan standar format error RFC 7807 (ProblemDetails)
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("DevCors", policy =>
+        policy.WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
 
 // Register TodoApp Layers
 var dbPath = Path.Combine(builder.Environment.ContentRootPath, "todos.db");
@@ -43,6 +50,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("DevCors");
 
 app.UseAuthorization();
 
